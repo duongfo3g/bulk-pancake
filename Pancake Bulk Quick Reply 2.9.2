@@ -16,8 +16,8 @@
     shortcut: '/ck4',          // mã đang dùng (tự đổi theo ô nhập trên panel)
     tagFilter: '',             // '' = gửi tất cả khách đang hiện; điền tên tag nếu muốn lọc
     maxPerRun: 30,
-    delayMin: 2000,            // giãn cách giữa 2 khách (ms) – chỉnh trên panel
-    delayMax: 4000,
+    delayMin: 0,               // giãn cách giữa 2 khách (ms) – mặc định 0-0, chỉnh trên panel
+    delayMax: 0,
     autoSend: true,            // true = gửi thật; false = chỉ đổ mẫu, không gửi
     // Google Sheet chung chứa DS mã (tab "Bulk Pancake" công bố dạng CSV). Cột: Ngày done | Mã | Tóm tắt nội dung
     // Cột thêm (không bắt buộc): "Trạng thái" (ghi Ngừng để ẩn mã) · "Page" (page_id, cách nhau dấu phẩy)
