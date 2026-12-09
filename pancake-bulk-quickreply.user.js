@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pancake Bulk Quick Reply
 // @namespace    duong108.pancake
-// @version      2.9.16
+// @version      2.9.17
 // @description  Lặp: chọn hội thoại -> gõ mẫu nhanh -> chọn mẫu -> gửi. Chạy trong DOM, không dùng chuột/bàn phím thật.
 // @match        https://pancake.vn/*
 // @match        https://pages.fm/*
@@ -725,19 +725,46 @@
     }
     return null;
   }
-  // Cuộn xuống để Pancake tải thêm; true nếu có khách hợp lệ mới
+  // Khung cuộn kể cả khi danh sách đang ngắn (chưa có thanh cuộn)
+  function listScrollerAny() {
+    const it = getConvItems()[0];
+    for (let e = it && it.parentElement; e && e !== document.body; e = e.parentElement) {
+      const oy = getComputedStyle(e).overflowY;
+      if (oy === 'auto' || oy === 'scroll') return e;
+    }
+    return null;
+  }
+  const rowSig = () => { const a = getConvItems(); return a.length + ':' + a.map((it) => cidOf(it) || nameOf(it)).join('|'); };
+  function kickScroll(sc) {
+    sc.dispatchEvent(new Event('scroll', { bubbles: true }));
+    sc.dispatchEvent(new WheelEvent('wheel', { deltaY: 600, bubbles: true, cancelable: true }));
+  }
+  // Cuộn xuống để Pancake tải thêm; true nếu có khách hợp lệ mới.
+  // Pancake tải mỗi lần ~30 khách và tải trang sau KHÁ CHẬM (nhất là khi có bộ lọc) ->
+  // chạm đáy thì chờ tới ~10s, cuộn "nhắc" lại 2 lần trước khi kết luận hết danh sách.
   async function loadMore() {
-    const sc = listScroller();
+    let sc = listScroller() || listScrollerAny();
     if (!sc) { log('Không tìm thấy khung cuộn danh sách'); return 'noscroll'; }
-    for (let i = 0; i < 4; i++) {                       // thử tối đa 4 lần, mỗi lần chờ ~2.5s
-      const before = sc.scrollTop, sig = getConvItems().map((it) => cidOf(it) || nameOf(it)).join('|');
+    let bottomHits = 0;
+    for (let i = 0; i < 40 && running; i++) {
+      sc = listScroller() || listScrollerAny() || sc;          // Pancake có thể vẽ lại khung
+      const before = sc.scrollTop, sig = rowSig();
       sc.scrollTop = before + sc.clientHeight * 0.9;
-      sc.dispatchEvent(new Event('scroll', { bubbles: true }));
-      const got = await waitFor(() => getTargets().length > 0, 2500);
-      if (got) return true;
-      const moved = sc.scrollTop !== before;
-      const newRows = getConvItems().map((it) => cidOf(it) || nameOf(it)).join('|') !== sig;
-      if (!moved && !newRows) return false;               // chạm đáy, không tải thêm
+      kickScroll(sc);
+      if (await waitFor(() => getTargets().length > 0, 2500)) return true;
+      const moved = sc.scrollTop !== before, changed = rowSig() !== sig;
+      if (moved || changed) { bottomHits = 0; continue; }   // còn cuộn được / có dòng mới -> cuộn tiếp
+      // Đang ở đáy: chờ Pancake tải trang sau
+      bottomHits++;
+      setStatus(`Đang chờ Pancake tải thêm khách... (lần ${bottomHits}/3)`);
+      sc.scrollTop = Math.max(0, sc.scrollHeight - sc.clientHeight - 200); kickScroll(sc);   // nhích lên rồi xuống
+      await sleep(300);
+      sc.scrollTop = sc.scrollHeight; kickScroll(sc);
+      const h0 = sc.scrollHeight;
+      await waitFor(() => getTargets().length > 0 || rowSig() !== sig || sc.scrollHeight !== h0, 10000, 250);
+      if (getTargets().length) { log(`Pancake tải thêm khách sau ${bottomHits} lần chờ`); return true; }
+      if (rowSig() !== sig || sc.scrollHeight !== h0) { bottomHits = 0; continue; }
+      if (bottomHits >= 3) return getTargets().length > 0;
     }
     return getTargets().length > 0;
   }
@@ -1035,7 +1062,7 @@
     'resize:both;overflow:auto;width:360px;min-width:280px;min-height:40px;max-width:95vw;max-height:95vh;box-sizing:border-box';
   panel.innerHTML = `
     <div id="pkHead" style="cursor:move;user-select:none;display:flex;justify-content:space-between;gap:8px">
-      <b>⠿ Bulk Pancake <span style="font-weight:normal;color:#888;font-size:11px">v2.9.16</span></b>
+      <b>⠿ Bulk Pancake <span style="font-weight:normal;color:#888;font-size:11px">v2.9.17</span></b>
       <span style="white-space:nowrap">
         <span id="pkZoomOut" style="cursor:pointer;padding:0 4px" title="Chữ nhỏ hơn">A−</span>
         <span id="pkZoomIn" style="cursor:pointer;padding:0 4px" title="Chữ to hơn">A+</span>
@@ -1694,7 +1721,7 @@
     if (!code) { setStatus('Chọn 1 mã trước khi thử'); return; }
     CFG.shortcut = code;
     const vis = (e) => !!(e && e.offsetParent);
-    const R = { v: '2.9.16', url: location.href, ua: navigator.userAgent.slice(0, 90), code, steps: {} };
+    const R = { v: '2.9.17', url: location.href, ua: navigator.userAgent.slice(0, 90), code, steps: {} };
     setStatus('🧪 Đang thử mẫu ' + code + ' (không gửi)...');
     R.steps.composers = [...document.querySelectorAll(SEL.replyBox)].map((b) => ({ visible: vis(b), ph: (b.placeholder || '').slice(0, 40) }));
     R.steps.textareas = [...document.querySelectorAll('textarea')].map((t) => ({ id: t.id, name: t.name, visible: vis(t) }));
