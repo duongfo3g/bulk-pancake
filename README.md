@@ -16,7 +16,13 @@ Từ v2.9.16, Tampermonkey tự kiểm tra và cập nhật bản mới từ lin
 ## Lịch sử phiên bản
 **Khuyến nghị: tất cả máy dùng bản mới nhất.** Các bản cũ nằm trong thư mục [`old/`](old/).
 
-### v2.9.16 (08/12/2026) – Bản khuyên dùng
+### v2.9.17 (09/12/2026) – Bản khuyên dùng
+- Sửa lỗi dừng sau ~30 khách do báo nhầm "hết danh sách": Pancake tải thêm khách chậm → khi chạm đáy, script chờ tối đa ~10s và cuộn nhắc lại, chỉ kết luận hết danh sách sau 3 lần chờ không có khách mới.
+- Panel hiện "Đang chờ Pancake tải thêm khách... (lần x/3)" trong lúc chờ.
+- Lưu ý: khi hết khách thật, script mất thêm ~30s mới dừng.
+- Gồm toàn bộ thay đổi của v2.9.16.
+
+### v2.9.16 (08/12/2026)
 - Page không có mẫu (VD không có /ck26) → không dừng lượt chạy: xóa mã khỏi ô nhập, bỏ qua khách, chạy tiếp.
 - Ghi nhớ page thiếu mẫu trong lượt: khách sau cùng page bỏ qua ngay; chọn nhiều mã thì tự dùng mã page đó có.
 - Trạng thái mới **⚠ Thiếu mẫu** (không tính lỗi/chặn, lượt sau vẫn gửi được) – có bộ lọc log, Copy CSV, tóm tắt cuối lượt.
